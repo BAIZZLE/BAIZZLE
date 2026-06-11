@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Business Name Generator — Baizzle</title>
+  <link rel="stylesheet" href="tools.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    .names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .name-card { background: #111; border: 0.5px solid #2A2A2A; border-radius: 10px; padding: 1.2rem; cursor: pointer; transition: border-color 0.2s; position: relative; }
+    .name-card:hover { border-color: #C9A84C44; }
+    .name-card.picked { border-color: #C9A84C; background: #0F0E08; }
+    .name-card h3 { font-size: 18px; font-weight: 700; color: #C9A84C; margin-bottom: 6px; }
+    .name-card p { font-size: 12px; color: #666; line-height: 1.6; }
+    .fav-badge { display: none; position: absolute; top: 10px; right: 10px; background: #C9A84C; color: #0A0A0A; font-size: 9px; font-weight: 700; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; }
+    .name-card.picked .fav-badge { display: block; }
+    .fav-row { display: none; background: #0F0E08; border: 0.5px solid #C9A84C22; border-radius: 8px; padding: 12px 16px; margin-top: 1rem; font-size: 13px; color: #888; }
+    .fav-row span { color: #C9A84C; font-weight: 700; font-size: 16px; }
+    @media(max-width:600px) { .names-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="tool-page">
+
+  <nav class="tool-nav">
+    <a href="../index.html" class="tool-logo">BAIZZLE</a>
+    <a href="../index.html" class="tool-back">← Back to platform</a>
+  </nav>
+
+  <div class="tool-header">
+    <h1>Business Name Generator</h1>
+    <p>Describe your business and pick a vibe — AI generates 6 unique name ideas.</p>
+  </div>
+
+  <div id="formSection">
+    <div class="section-label">ABOUT YOUR BUSINESS</div>
+    <div class="field"><label>What does your business do?</label><textarea id="description" placeholder="e.g. a platform with AI tools and automation services for freelancers and small businesses..."></textarea></div>
+    <div class="field"><label>Target audience</label><input id="audience" type="text" placeholder="e.g. freelancers, small business owners, content creators"/></div>
+    <div class="field"><label>Words or themes you like (optional)</label><input id="keywords" type="text" placeholder="e.g. speed, power, smart, build, grow..."/></div>
+
+    <div class="section-label" style="margin-top:1.5rem;">CHOOSE A VIBE</div>
+    <div class="selector-grid" id="vibeGrid">
+      <div class="selector-btn selected" onclick="selectOption(this,'vibeGrid','Bold & powerful')"><span>Bold</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'vibeGrid','Clean & minimal')"><span>Minimal</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'vibeGrid','Techy & modern')"><span>Techy</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'vibeGrid','Friendly & approachable')"><span>Friendly</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'vibeGrid','Premium & luxury')"><span>Premium</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'vibeGrid','Creative & playful')"><span>Creative</span></div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+    <button class="btn-generate" id="generateBtn" onclick="generate()">GENERATE BUSINESS NAMES WITH AI</button>
+    <p class="note">AI generates 6 unique name ideas with reasoning behind each one.</p>
+  </div>
+
+  <div class="loading-bar" id="loadingBar">
+    <div class="spinner"></div>
+    <p id="loadingMsg">AI is generating your names...</p>
+  </div>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-label">YOUR NAME IDEAS — tap one to favourite it</div>
+    <div class="names-grid" id="namesGrid"></div>
+    <div class="fav-row" id="favRow">Your favourite: <span id="favName"></span></div>
+    <div class="out-actions" style="margin-top:1rem;">
+      <button class="out-btn out-btn-gold" onclick="generate()">REGENERATE</button>
+      <button class="out-btn" onclick="copyFav()">COPY FAVOURITE</button>
+    </div>
+    <button class="reset-btn" onclick="reset()">START OVER</button>
+  </div>
+
+  <!-- hidden output box needed by shared tool.js -->
+  <div style="display:none"><div id="outputBox"></div></div>
+
+</div>
+<script src="tool.js"></script>
+<script>
+  let vibe = 'Bold & powerful';
+  let favourite = null;
+
+  function selectOption(el, gridId, value) {
+    document.querySelectorAll(`#${gridId} .selector-btn`).forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    vibe = value;
+  }
+
+  async function generate() {
+    const description = v('description');
+    if (!description) return showError('Please describe your business first.');
+
+    startLoading(['Thinking of names...','Checking for originality...','Crafting the reasoning...','Almost there...']);
+    document.getElementById('outputWrap').style.display = 'none';
+
+    const prompt = `You are a branding expert. Generate exactly 6 unique business names.
+
+Business: ${description}
+Audience: ${v('audience') || 'general'}
+Keywords: ${v('keywords') || 'none'}
+Vibe: ${vibe}
+
+Respond ONLY in this exact repeating format, no extra text:
+
+NAME: [name]
+REASON: [one sentence why it works]
+
+Repeat 6 times. Names should be memorable, easy to spell, domain-friendly. Mix styles.`;
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, type: 'names' })
+      });
+      const data = await res.json();
+      stopLoading();
+      document.getElementById('generateBtn').disabled = false;
+
+      const text = data.result || '';
+      const blocks = text.split(/\n(?=NAME:)/);
+      const names = blocks.map(b => {
+        const nm = b.match(/NAME:\s*(.+)/);
+        const rs = b.match(/REASON:\s*(.+)/);
+        return nm && rs ? { name: nm[1].trim(), reason: rs[1].trim() } : null;
+      }).filter(Boolean);
+
+      const grid = document.getElementById('namesGrid');
+      grid.innerHTML = '';
+      names.forEach(n => {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `<span class="fav-badge">FAVOURITE</span><h3>${n.name}</h3><p>${n.reason}</p>`;
+        card.onclick = () => {
+          document.querySelectorAll('.name-card').forEach(c => c.classList.remove('picked'));
+          card.classList.add('picked');
+          favourite = n.name;
+          document.getElementById('favRow').style.display = 'block';
+          document.getElementById('favName').textContent = n.name;
+        };
+        grid.appendChild(card);
+      });
+
+      document.getElementById('outputWrap').style.display = 'block';
+      document.getElementById('favRow').style.display = 'none';
+      favourite = null;
+
+    } catch (err) {
+      stopLoading();
+      showError('Something went wrong. Please try again.');
+      document.getElementById('generateBtn').disabled = false;
+    }
+  }
+
+  function copyFav() {
+    if (!favourite) return alert('Tap a name first to select your favourite.');
+    navigator.clipboard.writeText(favourite).then(() => {
+      const btn = event.target;
+      const orig = btn.textContent;
+      btn.textContent = 'COPIED ✓';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+</script>
+</body>
+</html>

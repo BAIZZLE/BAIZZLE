@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Builder — Baizzle</title>
+  <link rel="stylesheet" href="tools.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div class="tool-page">
+
+  <nav class="tool-nav">
+    <a href="../index.html" class="tool-logo">BAIZZLE</a>
+    <a href="../index.html" class="tool-back">← Back to platform</a>
+  </nav>
+
+  <div class="tool-header">
+    <h1>AI Resume Builder</h1>
+    <p>Fill in your details — AI writes a professional resume in seconds.</p>
+  </div>
+
+  <div id="formSection">
+    <div class="section-label">PERSONAL DETAILS</div>
+    <div class="grid-2">
+      <div class="field"><label>Full name</label><input id="name" type="text" placeholder="e.g. Jack Williams"/></div>
+      <div class="field"><label>Job title applying for</label><input id="jobTitle" type="text" placeholder="e.g. Marketing Manager"/></div>
+      <div class="field"><label>Email address</label><input id="email" type="email" placeholder="jack@email.com"/></div>
+      <div class="field"><label>Phone number</label><input id="phone" type="text" placeholder="+44 7700 000000"/></div>
+      <div class="field full"><label>Location</label><input id="location" type="text" placeholder="e.g. London, UK"/></div>
+    </div>
+
+    <div class="section-label" style="margin-top:1.5rem;">WORK EXPERIENCE</div>
+    <div class="field"><label>Most recent job title & company</label><input id="recentJob" type="text" placeholder="e.g. Sales Executive at Acme Ltd"/></div>
+    <div class="field"><label>What did you do there? (rough notes — AI cleans it up)</label><textarea id="experience" placeholder="e.g. managed social media, grew followers by 40%, ran email campaigns..."></textarea></div>
+
+    <div class="section-label" style="margin-top:1.5rem;">SKILLS & EDUCATION</div>
+    <div class="field"><label>Key skills (comma separated)</label><input id="skills" type="text" placeholder="e.g. Excel, leadership, copywriting, Photoshop"/></div>
+    <div class="field"><label>Highest education</label><input id="education" type="text" placeholder="e.g. Business Management, Uni of Manchester, 2023"/></div>
+    <div class="field">
+      <label>Tone of resume</label>
+      <select id="tone">
+        <option value="">Select a tone...</option>
+        <option>Professional & formal</option>
+        <option>Confident & bold</option>
+        <option>Creative & modern</option>
+        <option>Simple & clean</option>
+      </select>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+    <button class="btn-generate" id="generateBtn" onclick="generate()">GENERATE MY RESUME WITH AI</button>
+    <p class="note">Your details are used only to generate this resume. Nothing is stored.</p>
+  </div>
+
+  <div class="loading-bar" id="loadingBar">
+    <div class="spinner"></div>
+    <p id="loadingMsg">AI is writing your resume...</p>
+  </div>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-label">YOUR AI-GENERATED RESUME</div>
+    <div class="output-box" id="outputBox"></div>
+    <div class="out-actions">
+      <button class="out-btn out-btn-gold" onclick="copyOutput()">COPY</button>
+      <button class="out-btn" onclick="downloadOutput()">DOWNLOAD .TXT</button>
+    </div>
+    <button class="reset-btn" onclick="reset()">BUILD ANOTHER RESUME</button>
+  </div>
+
+</div>
+<script src="tool.js"></script>
+<script>
+async function generate() {
+  const name = v('name'), jobTitle = v('jobTitle'), email = v('email');
+  const phone = v('phone'), location = v('location'), recentJob = v('recentJob');
+  const experience = v('experience'), skills = v('skills');
+  const education = v('education'), tone = v('tone');
+
+  if (!name || !jobTitle || !experience || !skills) {
+    return showError('Please fill in at least your name, job title, experience and skills.');
+  }
+
+  startLoading(['AI is reading your details...','Crafting your summary...','Writing your experience...','Polishing the final resume...']);
+
+  const prompt = `You are a professional resume writer. Write a complete, polished resume.
+
+Name: ${name}
+Applying for: ${jobTitle}
+Email: ${email || 'not provided'}
+Phone: ${phone || 'not provided'}
+Location: ${location || 'not provided'}
+Most recent role: ${recentJob || 'not provided'}
+Experience: ${experience}
+Skills: ${skills}
+Education: ${education || 'not provided'}
+Tone: ${tone || 'Professional & formal'}
+
+Write a full resume with these sections:
+1. Header (name, contact details)
+2. Professional Summary (3-4 sentences)
+3. Work Experience (expand notes into professional bullet points)
+4. Skills
+5. Education
+
+ATS-friendly, plain text, ALL CAPS section headers, no markdown symbols.`;
+
+  await callAI(prompt, 'resume');
+}
+</script>
+</body>
+</html>

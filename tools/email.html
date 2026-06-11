@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Email Rewriter — Baizzle</title>
+  <link rel="stylesheet" href="tools.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 1rem; }
+    .split-label { font-size: 10px; letter-spacing: 2px; margin-bottom: 8px; }
+    .label-before { color: #555; }
+    .label-after { color: #C9A84C; }
+    .email-box { background: #111; border: 0.5px solid #2A2A2A; border-radius: 10px; padding: 1.2rem; font-size: 13px; line-height: 1.9; white-space: pre-wrap; min-height: 180px; }
+    .email-box.before { color: #555; }
+    .subject-bar { background: #0F0E08; border: 0.5px solid #C9A84C22; border-radius: 8px; padding: 12px 16px; margin-bottom: 1rem; font-size: 12px; color: #888; display: none; }
+    .subject-bar span { color: #C9A84C; font-weight: 600; }
+    @media(max-width:600px) { .split-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="tool-page">
+
+  <nav class="tool-nav">
+    <a href="../index.html" class="tool-logo">BAIZZLE</a>
+    <a href="../index.html" class="tool-back">← Back to platform</a>
+  </nav>
+
+  <div class="tool-header">
+    <h1>AI Email Rewriter</h1>
+    <p>Paste any email — AI rewrites it in the tone you need.</p>
+  </div>
+
+  <div id="formSection">
+    <div class="section-label">YOUR EMAIL</div>
+    <div class="field"><label>Paste your original email or rough draft</label><textarea id="originalEmail" placeholder="e.g. hey can u send that report i asked for, i need it asap its important cheers..."></textarea></div>
+    <div class="field"><label>Who is this email to? (optional)</label><input id="recipient" type="text" placeholder="e.g. my manager / a potential client / a supplier"/></div>
+    <div class="field"><label>Goal of this email</label><input id="goal" type="text" placeholder="e.g. request a report / follow up on a proposal / apologise for a delay"/></div>
+
+    <div class="section-label" style="margin-top:1.5rem;">SELECT TONE</div>
+    <div class="selector-grid" id="toneGrid">
+      <div class="selector-btn selected" onclick="selectOption(this,'toneGrid','Professional')"><span>Professional</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'toneGrid','Friendly')"><span>Friendly</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'toneGrid','Assertive')"><span>Assertive</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'toneGrid','Persuasive')"><span>Persuasive</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'toneGrid','Apologetic')"><span>Apologetic</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'toneGrid','Formal')"><span>Formal</span></div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+    <button class="btn-generate" id="generateBtn" onclick="generate()">REWRITE MY EMAIL WITH AI</button>
+    <p class="note">Your email is sent to AI for rewriting only. Nothing is stored.</p>
+  </div>
+
+  <div class="loading-bar" id="loadingBar">
+    <div class="spinner"></div>
+    <p id="loadingMsg">AI is rewriting your email...</p>
+  </div>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-label">BEFORE & AFTER</div>
+    <div class="subject-bar" id="subjectBar">Suggested subject: <span id="subjectText"></span></div>
+    <div class="split-grid">
+      <div>
+        <div class="split-label label-before">ORIGINAL</div>
+        <div class="email-box before" id="beforeBox"></div>
+      </div>
+      <div>
+        <div class="split-label label-after">AI REWRITE</div>
+        <div class="email-box" id="outputBox"></div>
+        <div class="out-actions" style="margin-top:10px;">
+          <button class="out-btn out-btn-gold" onclick="copyOutput()">COPY</button>
+          <button class="out-btn" onclick="downloadOutput('rewritten-email.txt')">DOWNLOAD</button>
+        </div>
+      </div>
+    </div>
+    <button class="reset-btn" onclick="resetEmail()">REWRITE ANOTHER EMAIL</button>
+  </div>
+
+</div>
+<script src="tool.js"></script>
+<script>
+  let emailTone = 'Professional';
+
+  function selectOption(el, gridId, value) {
+    document.querySelectorAll(`#${gridId} .selector-btn`).forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    emailTone = value;
+  }
+
+  async function generate() {
+    const original = v('originalEmail');
+    if (!original) return showError('Please paste your original email first.');
+
+    startLoading(['AI is reading your email...','Adjusting the tone...','Polishing the language...','Finalising your rewrite...']);
+
+    const prompt = `You are a professional email writer. Rewrite this email in a ${emailTone} tone.
+
+Original: ${original}
+Recipient: ${v('recipient') || 'not specified'}
+Goal: ${v('goal') || 'not specified'}
+
+Instructions: Rewrite in ${emailTone} tone, keep the core message, fix grammar and structure, be concise.
+Start with: SUBJECT: [suggested subject line]
+Then write the full rewritten email. No commentary, just the subject and email.`;
+
+    document.getElementById('beforeBox').textContent = original;
+
+    const result = await callAI(prompt, 'email');
+    if (result) {
+      const subjectMatch = result.match(/SUBJECT:\s*(.+)/i);
+      if (subjectMatch) {
+        document.getElementById('subjectBar').style.display = 'block';
+        document.getElementById('subjectText').textContent = subjectMatch[1].trim();
+      }
+      const body = result.replace(/SUBJECT:\s*.+\n?/i, '').trim();
+      document.getElementById('outputBox').textContent = body;
+    }
+  }
+
+  function resetEmail() {
+    reset();
+    document.getElementById('beforeBox').textContent = '';
+    document.getElementById('subjectBar').style.display = 'none';
+    emailTone = 'Professional';
+  }
+</script>
+</body>
+</html>

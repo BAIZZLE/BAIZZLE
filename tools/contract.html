@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Contract Writer — Baizzle</title>
+  <link rel="stylesheet" href="tools.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div class="tool-page">
+
+  <nav class="tool-nav">
+    <a href="../index.html" class="tool-logo">BAIZZLE</a>
+    <a href="../index.html" class="tool-back">← Back to platform</a>
+  </nav>
+
+  <div class="tool-header">
+    <h1>AI Contract Writer</h1>
+    <p>Generate professional contracts in seconds from your details.</p>
+  </div>
+
+  <div id="formSection">
+    <div class="section-label">CONTRACT TYPE</div>
+    <div class="selector-grid" id="typeGrid">
+      <div class="selector-btn selected" onclick="selectOption(this,'typeGrid','Freelance Services')"><span>Freelance</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'typeGrid','Employment')"><span>Employment</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'typeGrid','NDA')"><span>NDA</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'typeGrid','Partnership')"><span>Partnership</span></div>
+      <div class="selector-btn" onclick="selectOption(this,'typeGrid','Client Service')"><span>Client Service</span></div>
+    </div>
+
+    <div class="section-label">PARTY DETAILS</div>
+    <div class="grid-2">
+      <div class="field"><label>Your name / company</label><input id="partyA" type="text" placeholder="e.g. Jack Williams / Baizzle Ltd"/></div>
+      <div class="field"><label>Other party's name / company</label><input id="partyB" type="text" placeholder="e.g. Acme Marketing Ltd"/></div>
+      <div class="field"><label>Start date</label><input id="startDate" type="text" placeholder="e.g. 1 July 2025"/></div>
+      <div class="field"><label>End date or ongoing</label><input id="endDate" type="text" placeholder="e.g. 31 Dec 2025 / Ongoing"/></div>
+    </div>
+
+    <div class="section-label" style="margin-top:1rem;">CONTRACT DETAILS</div>
+    <div class="field"><label>Describe the work or agreement</label><textarea id="description" placeholder="e.g. designing a website, 5 pages, delivered in 4 weeks, 2 rounds of revisions..."></textarea></div>
+    <div class="grid-2">
+      <div class="field"><label>Payment amount</label><input id="payment" type="text" placeholder="e.g. £1,500 total / £500/month"/></div>
+      <div class="field"><label>Payment terms</label><input id="paymentTerms" type="text" placeholder="e.g. 50% upfront, 50% on delivery"/></div>
+    </div>
+    <div class="field"><label>Additional clauses (optional)</label><textarea id="clauses" placeholder="e.g. client owns all assets, no subcontracting, 30 day notice period..."></textarea></div>
+    <div class="field"><label>Governing jurisdiction</label><input id="jurisdiction" type="text" placeholder="e.g. England & Wales / United States"/></div>
+
+    <div class="disclaimer"><b>Note:</b> This contract is AI-generated and intended as a starting point. For high-value agreements, have a qualified solicitor review the final document.</div>
+
+    <div id="errorBox" class="error-box"></div>
+    <button class="btn-generate" id="generateBtn" onclick="generate()">GENERATE MY CONTRACT WITH AI</button>
+    <p class="note">Your details are used only to generate this contract. Nothing is stored.</p>
+  </div>
+
+  <div class="loading-bar" id="loadingBar">
+    <div class="spinner"></div>
+    <p id="loadingMsg">AI is drafting your contract...</p>
+  </div>
+
+  <div class="output-wrap" id="outputWrap">
+    <div class="output-label">YOUR AI-GENERATED CONTRACT</div>
+    <div class="output-box" id="outputBox"></div>
+    <div class="out-actions">
+      <button class="out-btn out-btn-gold" onclick="copyOutput()">COPY</button>
+      <button class="out-btn" onclick="downloadOutput('contract.txt')">DOWNLOAD .TXT</button>
+    </div>
+    <button class="reset-btn" onclick="reset()">WRITE ANOTHER CONTRACT</button>
+  </div>
+
+</div>
+<script src="tool.js"></script>
+<script>
+  let contractType = 'Freelance Services';
+
+  function selectOption(el, gridId, value) {
+    document.querySelectorAll(`#${gridId} .selector-btn`).forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    contractType = value;
+  }
+
+  async function generate() {
+    const partyA = v('partyA'), partyB = v('partyB'), description = v('description');
+    if (!partyA || !partyB || !description) {
+      return showError('Please fill in both party names and a description of the agreement.');
+    }
+
+    startLoading(['AI is drafting your contract...','Adding terms and clauses...','Structuring the agreement...','Finalising the document...']);
+
+    const prompt = `You are a professional contract lawyer. Write a complete ${contractType} contract.
+
+Party A: ${partyA}
+Party B: ${partyB}
+Contract type: ${contractType}
+Start date: ${v('startDate') || 'To be agreed'}
+End date: ${v('endDate') || 'Ongoing'}
+Work description: ${description}
+Payment: ${v('payment') || 'To be agreed'}
+Payment terms: ${v('paymentTerms') || 'To be agreed'}
+Additional clauses: ${v('clauses') || 'None'}
+Jurisdiction: ${v('jurisdiction') || 'England & Wales'}
+
+Write a full contract with: title, parties, scope, payment, timeline, IP rights, confidentiality, termination, liability, governing law, signatures. Plain text, ALL CAPS headers, no markdown.`;
+
+    await callAI(prompt, 'contract');
+  }
+</script>
+</body>
+</html>
